@@ -57,8 +57,8 @@ jobs:
 
       - name: Upload and verify the Človečina storefront assets
         env:
-          SFTP_USERNAME: ${ secrets.SHOPTET_SFTP_USERNAME }}
-          SSHPASS: ${ secrets.SHOPTET_SFTP_PASSWORD }}
+          SFTP_USERNAME: ${{ secrets.SHOPTET_SFTP_USERNAME }}
+          SSHPASS: ${{ secrets.SHOPTET_SFTP_PASSWORD }}
         run: |
           set -euo pipefail
 
