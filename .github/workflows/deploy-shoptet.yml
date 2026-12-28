@@ -1,0 +1,118 @@
+name: Deploy Shoptet assets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shoptet-clovecina-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SFTP_HOST: ftp.myshoptet.com
+    steps:
+      - name: Check out source revisions
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Install SFTP password support
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends sshpass
+
+      - name: Verify the Shoptet server identity
+        env:
+          HOST_FINGERPRINT: ${{ vars.SHOPTET_SFTP_HOST_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$HOST_FINGERPRINT" =~ ^SHA256:[A-Za-z0-9+/]{43}=?$ ]]; then
+            echo "::error::Set SHOPTET_SFTP_HOST_FINGERPRINT to the SHA256 fingerprint shown in Shoptet."
+            exit 1
+          fi
+
+          known_hosts="$RUNNER_TEMP/shoptet_known_hosts"
+          : > "$known_hosts"
+          ssh-keyscan -T 10 "$SFTP_HOST" > "$RUNNER_TEMP/shoptet_host_keys"
+          while IFS= read -r host_key; do
+            fingerprint=$(ssh-keygen -E sha256 -lf - <<< "$host_key" | cut -d ' ' -f 2)
+            if [[ "${fingerprint%=}" == "${HOST_FINGERPRINT%=}" ]]; then
+              printf '%s\n' "$host_key" >> "$known_hosts"
+            fi
+          done < "$RUNNER_TEMP/shoptet_host_keys"
+
+          if [[ ! -s "$known_hosts" ]]; then
+            echo "::error::The server did not present the expected Shoptet host key."
+            exit 1
+          fi
+
+      - name: Upload and verify the Človečina storefront assets
+        env:
+          SFTP_USERNAME: ${ secrets.SHOPTET_SFTP_USERNAME }}
+          SSHPASS: ${ secrets.SHOPTET_SFTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$SFTP_USERNAME" != *_373805 || -z "$SSHPASS" ]]; then
+            echo "::error::Use the SFTP credentials for Človečina project 373805."
+            exit 1
+          fi
+
+          assets=(
+            8f4094bf7c43060c0cf44df532f3f3c81b203f25/dist/clv-head.js
+            81f829ac0ec02438da4aab6830177942f6bdfe98/dist/clv-critical-home.css
+            5ee138ace77f5d7138812d69455fac943d097654/dist/clv.css
+            2a7607e20d1a7ebd5b01d0a10e441fe797ff736c/dist/clv.css
+            cd7af6791e1d574b167f07eace8a2cbe182bdbf0/dist/clv-body.css
+            cd7af6791e1d574b167f07eace8a2cbe182bdbf0/dist/clv-body-before.js
+            0ee42c95226c4f1c9f12a6f1720716095d959dac/dist/clv-all.js
+            1b24611e34369620412d346fc66e885be36dc3de/dist/clv-body-after.js
+            39fd050016fa151c95ac9d56439fa33d8ce3b26e/dist/clv-shipping.js
+          )
+          bundle="$(mktemp -d "$RUNNER_TEMP/clovecina-assets.XXXXXX")"
+          batch="$RUNNER_TEMP/clovecina.sftp"
+          {
+            printf '%s\n' '-mkdir adatelier' 'cd adatelier' '-mkdir clovecina' 'cd clovecina'
+            printf 'lcd "%s"\n' "$bundle"
+            for asset in "${assets[@]}"; do
+              revision="${asset%%/*}"
+              path="${asset#*/}"
+              mkdir -p "$bundle/$revision/dist"
+              git show "$revision:$path" > "$bundle/$asset"
+              test -s "$bundle/$asset"
+              printf '%s\n' "-mkdir $revision" "-mkdir $revision/dist" "put $asset $asset"
+            done
+          } > "$batch"
+
+          # SFTP adds BatchMode=yes at -b. OpenSSH keeps the first setting.
+          sshpass -e sftp -oBatchMode=no -b "$batch" \
+            -P 22 \
+            -oNumberOfPasswordPrompts=1 \
+            -oPreferredAuthentications=password \
+            -oStrictHostKeyChecking=yes \
+            -oUserKnownHostsFile="$RUNNER_TEMP/shoptet_known_hosts" \
+            -oConnectTimeout=15 \
+            "$SFTP_USERNAME@$SFTP_HOST"
+
+          web_base="https://www.clovecinahra.sk/user/documents/adatelier/clovecina"
+          for asset in "${assets[@]}"; do
+            content_type="$(curl --fail --silent --show-error --compressed \
+              --retry 4 --retry-all-errors --max-time 25 \
+              --write-out '%{content_type}' --output "$bundle/web-asset" "$web_base/$asset")"
+            cmp "$bundle/$asset" "$bundle/web-asset"
+            case "$asset:$content_type" in
+              *.css:text/css*|*.js:application/javascript*|*.js:text/javascript*|*.js:application/x-javascript*) ;;
+              *) echo "::error::Unexpected content type for $asset: $content_type"; exit 1 ;;
+            esac
+          done
+
+          printf 'Shoptet web assets verified: %s/\n' "$web_base" >> "$GITHUB_STEP_SUMMARY"
