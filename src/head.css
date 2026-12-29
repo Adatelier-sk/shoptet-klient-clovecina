@@ -16,7 +16,6 @@ body.type-product .p-to-cart-block .add-to-cart-button,body.type-product .custom
 body.type-product .p-to-cart-block .add-to-cart-button::before,body.type-product .custom-add-to-cart .btn.btn-conversion::before,body.type-product .clv-reading-cart .btn.btn-conversion::before{content:""!important;font-family:clovecina!important;font-weight:normal;margin-inline-end:.55em}
 body.type-product .basic-description .clv-reading-cart:has(+ .custom-add-to-cart),body.type-product .basic-description .custom-add-to-cart + .clv-reading-cart:not(:last-child),body.type-product .basic-description .custom-add-to-cart:has(+ .clv-reading-cart:last-child){display:none!important}
 #navigation .navigation-in > .menu-level-1 > .menu-item-815 > a b{font-family:GTSuperText-Bold,Arial,sans-serif!important}
-#navigation .navigation-in > .menu-level-1 > .menu-item-815 > a b::before{content:"🎄";margin-inline-end:.35em;font-family:"Apple Color Emoji","Segoe UI Emoji",sans-serif}
 @media (min-width:1100px) {
 #navigation .navigation-in > .menu-level-1 > .menu-item-815 > a{white-space:nowrap}
 #navigation .navigation-in > .menu-level-1 > .menu-item-815 {margin-inline-end:8px}
