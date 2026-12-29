@@ -69,9 +69,9 @@ jobs:
 
           assets=(
             8f4094bf7c43060c0cf44df532f3f3c81b203f25/dist/clv-head.js
-            81f829ac0ec02438da4aab6830177942f6bdfe98/dist/clv-critical-home.css
-            5ee138ace77f5d7138812d69455fac943d097654/dist/clv.css
-            2a7607e20d1a7ebd5b01d0a10e441fe797ff736c/dist/clv.css
+            2e59993ff1cee837631aaf3c010eb2983e567526/dist/clv-critical-home.css
+            2e59993ff1cee837631aaf3c010eb2983e567526/dist/clv.css
+            67aa880ea2df9568c2ff601ead53f3923f223f40/dist/clv.css
             cd7af6791e1d574b167f07eace8a2cbe182bdbf0/dist/clv-body.css
             cd7af6791e1d574b167f07eace8a2cbe182bdbf0/dist/clv-body-before.js
             0ee42c95226c4f1c9f12a6f1720716095d959dac/dist/clv-all.js
